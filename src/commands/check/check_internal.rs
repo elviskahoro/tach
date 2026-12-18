@@ -306,4 +306,58 @@ mod tests {
             }
         ));
     }
+
+    fn write(root: &std::path::Path, rel: &str, body: &str) {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn mojo_project() -> tempfile::TempDir {
+        let dir = tempfile::TempDir::new().unwrap();
+        write(
+            dir.path(),
+            "core/__init__.mojo",
+            "from .util import helper\n",
+        );
+        write(dir.path(), "core/util.mojo", "fn helper(): pass\n");
+        write(dir.path(), "app/__init__.mojo", "");
+        write(
+            dir.path(),
+            "app/main.mojo",
+            "from core import helper\nimport core.util\n",
+        );
+        write(dir.path(), "other/__init__.mojo", "");
+        write(dir.path(), "other/x.🔥", "from app.main import run\n");
+        dir
+    }
+
+    #[test]
+    fn mojo_dependencies_are_checked() {
+        use crate::config::{DependencyConfig, ModuleConfig};
+        let dir = mojo_project();
+        let config = ProjectConfig {
+            modules: vec![
+                ModuleConfig::from_path("core"),
+                ModuleConfig::from_path_and_dependencies(
+                    "app",
+                    Some(vec![DependencyConfig::from_path("core")]),
+                ),
+                ModuleConfig::from_path("other"),
+            ],
+            ..Default::default()
+        };
+        let result = check(&dir.path().to_path_buf(), &config, true, false).unwrap();
+        let errors: Vec<String> = result
+            .iter()
+            .filter(|d| d.is_error())
+            .map(|d| format!("{:?}", d.details()))
+            .collect();
+        // app -> core is allowed; other -> app is forbidden (declared in a .🔥 file).
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].contains("other") && errors[0].contains("app"),
+            "{errors:?}"
+        );
+    }
 }
