@@ -117,9 +117,7 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
             ),
         };
 
-        let project_imports = raw_imports
-        .into_iter()
-        .filter_map(|import| {
+        let project_imports = raw_imports.into_iter().filter_map(|import| {
             let package_resolution = self
                 .package_resolver
                 .resolve_module_path(&import.module_path);

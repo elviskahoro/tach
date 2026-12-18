@@ -185,7 +185,11 @@ mod tests {
     #[test]
     fn relative_imports() {
         let roots = vec![PathBuf::from("/root")];
-        let out = get_mojo_imports(&roots, "/root/pkg/sub/mod.mojo", "from .sibling import X\nfrom ..util import Y\n");
+        let out = get_mojo_imports(
+            &roots,
+            "/root/pkg/sub/mod.mojo",
+            "from .sibling import X\nfrom ..util import Y\n",
+        );
         assert_eq!(paths(&out), ["pkg.sub.sibling.X", "pkg.util.Y"]);
         let out = get_mojo_imports(&roots, "/root/pkg/__init__.mojo", "from .a import Z\n");
         assert_eq!(paths(&out), ["pkg.a.Z"]);
