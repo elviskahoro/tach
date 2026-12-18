@@ -147,6 +147,7 @@ class ProjectConfig:
     cache: CacheConfig
     external: ExternalDependencyConfig
     exclude: list[str]
+    languages: list[str]
     source_roots: list[Path]
     exact: bool
     ignore_type_checking_imports: bool
