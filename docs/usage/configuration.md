@@ -31,6 +31,8 @@ This is the project-level configuration file which should be in the root of your
 - `"if_git_repo"` - only respect a `.gitignore` file if it's part of the git repository associated with the directory tach is executed in, otherwise ignore it.
 - `false` - never respect `.gitignore` files
 
+`languages` (default: **["python", "mojo"]**) lists the source languages whose imports Tach checks. Mojo files (`.mojo`, `.🔥`, `__init__.mojo` packages, and precompiled `.mojopkg` for resolution) use the same module and `depends_on` configuration as Python. Remove `"mojo"` to ignore Mojo sources.
+
 `root_module` takes a string enum value, and determines how Tach treats code which lives within the project but is not covered by an explicit module. This is described in detail [below](#the-root-module)
 
 `rules` allows precise configuration of the severity of certain types of issues. See [below](#rules) for more details.

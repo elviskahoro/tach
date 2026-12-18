@@ -360,4 +360,24 @@ mod tests {
             "{errors:?}"
         );
     }
+
+    #[test]
+    fn languages_config_disables_mojo_checks() {
+        use crate::config::{DependencyConfig, ModuleConfig};
+        let dir = mojo_project();
+        let config = ProjectConfig {
+            languages: vec!["python".to_string()],
+            modules: vec![
+                ModuleConfig::from_path("core"),
+                ModuleConfig::from_path_and_dependencies(
+                    "app",
+                    Some(vec![DependencyConfig::from_path("core")]),
+                ),
+                ModuleConfig::from_path("other"),
+            ],
+            ..Default::default()
+        };
+        let result = check(&dir.path().to_path_buf(), &config, true, false).unwrap();
+        assert!(result.iter().all(|d| !d.is_error()), "{result:?}");
+    }
 }

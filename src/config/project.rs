@@ -67,6 +67,13 @@ pub struct ProjectConfig {
     #[serde(default)]
     #[pyo3(get, set)]
     pub exclude: Vec<String>,
+    /// Source languages whose imports are checked: "python" and/or "mojo".
+    #[serde(
+        default = "default_languages",
+        skip_serializing_if = "is_default_languages"
+    )]
+    #[pyo3(get, set)]
+    pub languages: Vec<String>,
     #[serde(default = "default_source_roots")]
     #[pyo3(get, set)]
     pub source_roots: Vec<PathBuf>,
@@ -124,6 +131,14 @@ pub const DEFAULT_EXCLUDE_PATHS: [&str; 5] = [
     "**/venv",
 ];
 
+pub fn default_languages() -> Vec<String> {
+    vec!["python".to_string(), "mojo".to_string()]
+}
+
+fn is_default_languages(languages: &[String]) -> bool {
+    languages == default_languages().as_slice()
+}
+
 pub fn default_excludes() -> Vec<String> {
     DEFAULT_EXCLUDE_PATHS
         .iter()
@@ -136,6 +151,7 @@ impl Default for ProjectConfig {
         Self {
             // special defaults
             exclude: default_excludes(),
+            languages: default_languages(),
             source_roots: default_source_roots(),
             ignore_type_checking_imports: true,
             // normal defaults

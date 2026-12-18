@@ -146,6 +146,8 @@ fn cached_module_to_file_path(
             fs_path.with_extension("mojo"),
             fs_path.join("__init__.🔥"),
             fs_path.with_extension("🔥"),
+            // Precompiled Mojo package: opaque, so it resolves but has no scannable imports
+            fs_path.with_extension("mojopkg"),
         ] {
             if path.exists() {
                 return Some(ResolvedModule {
@@ -174,6 +176,7 @@ fn cached_module_to_file_path(
                 base_fs_path.with_extension("mojo"),
                 base_fs_path.join("__init__.🔥"),
                 base_fs_path.with_extension("🔥"),
+                base_fs_path.with_extension("mojopkg"),
             ] {
                 if path.exists() {
                     return Some(ResolvedModule {
@@ -462,6 +465,19 @@ pub fn validate_project_modules(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn resolves_mojopkg_and_mojo_packages() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::write(dir.path().join("vendored.mojopkg"), "").unwrap();
+        std::fs::create_dir(dir.path().join("pkg")).unwrap();
+        std::fs::write(dir.path().join("pkg/__init__.mojo"), "").unwrap();
+        let roots = vec![dir.path().to_path_buf()];
+        let pkg = module_to_file_path(&roots, "vendored", false).unwrap();
+        assert!(pkg.file_path.ends_with("vendored.mojopkg"));
+        let init = module_to_file_path(&roots, "pkg", false).unwrap();
+        assert!(init.file_path.ends_with("pkg/__init__.mojo"));
+    }
+
     use super::*;
     use crate::tests::fixtures::tests_dir;
     use rstest::rstest;
