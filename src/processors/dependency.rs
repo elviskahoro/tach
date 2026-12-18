@@ -96,6 +96,10 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
         let mut file_module = FileModule::new(file_path, module, package);
         let mut dependencies: Vec<Dependency> = vec![];
         let is_mojo = crate::mojo::imports::is_mojo_path(file_module.file_path());
+        let language = if is_mojo { "mojo" } else { "python" };
+        if !self.project_config.languages.iter().any(|l| l == language) {
+            return Ok(file_module);
+        }
         let file_ast = if is_mojo {
             None
         } else {
