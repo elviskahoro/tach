@@ -71,7 +71,7 @@ pub fn file_to_module_path(source_roots: &[PathBuf], file_path: &Path) -> Result
         )))?;
 
     // If the file is not __init__.py, add its name (without extension) to the components
-    if file_name != "__init__.py" {
+    if !matches!(file_name, "__init__.py" | "__init__.mojo" | "__init__.🔥") {
         if let Some(stem) = Path::new(file_name).file_stem().and_then(|s| s.to_str()) {
             components.push(stem);
         }
@@ -142,6 +142,10 @@ fn cached_module_to_file_path(
             fs_path.join("__init__.py"),
             fs_path.with_extension("pyi"),
             fs_path.with_extension("py"),
+            fs_path.join("__init__.mojo"),
+            fs_path.with_extension("mojo"),
+            fs_path.join("__init__.🔥"),
+            fs_path.with_extension("🔥"),
         ] {
             if path.exists() {
                 return Some(ResolvedModule {
@@ -166,6 +170,10 @@ fn cached_module_to_file_path(
                 base_fs_path.join("__init__.py"),
                 base_fs_path.with_extension("pyi"),
                 base_fs_path.with_extension("py"),
+                base_fs_path.join("__init__.mojo"),
+                base_fs_path.with_extension("mojo"),
+                base_fs_path.join("__init__.🔥"),
+                base_fs_path.with_extension("🔥"),
             ] {
                 if path.exists() {
                     return Some(ResolvedModule {
@@ -243,7 +251,7 @@ pub fn is_hidden(entry: &ignore::DirEntry) -> bool {
 
 fn is_pyfile(entry: &ignore::DirEntry) -> bool {
     match entry.path().extension() {
-        Some(ext) => ext == "py",
+        Some(ext) => ext == "py" || ext == "mojo" || ext == "🔥",
         None => false,
     }
 }
@@ -251,12 +259,15 @@ fn is_pyfile(entry: &ignore::DirEntry) -> bool {
 fn is_pymodule(entry: &ignore::DirEntry) -> bool {
     let path = entry.path();
     if entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-        path.join("__init__.py").exists() || path.join("__init__.pyi").exists()
+        path.join("__init__.py").exists()
+            || path.join("__init__.pyi").exists()
+            || path.join("__init__.mojo").exists()
+            || path.join("__init__.🔥").exists()
     } else {
         // Check if the file is a .py or .pyi file and is not __init__.py (we will process the directory instead)
         matches!(
             path.extension().and_then(|ext| ext.to_str()),
-            Some("py" | "pyi")
+            Some("py" | "pyi" | "mojo" | "🔥")
         ) && path.file_stem().map(|s| s.to_str().unwrap_or("")) != Some("__init__")
     }
 }

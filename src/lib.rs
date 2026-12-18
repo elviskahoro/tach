@@ -13,6 +13,7 @@ pub mod interfaces;
 pub mod interrupt;
 pub mod lsp;
 pub mod modules;
+pub mod mojo;
 pub mod parsing;
 pub mod processors;
 pub mod python;

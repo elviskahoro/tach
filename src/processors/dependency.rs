@@ -95,17 +95,29 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
 
         let mut file_module = FileModule::new(file_path, module, package);
         let mut dependencies: Vec<Dependency> = vec![];
-        let file_ast = parse_python_source(file_module.contents())?;
+        let is_mojo = crate::mojo::imports::is_mojo_path(file_module.file_path());
+        let file_ast = if is_mojo {
+            None
+        } else {
+            Some(parse_python_source(file_module.contents())?)
+        };
 
-        let project_imports = get_normalized_imports_from_ast(
-            self.source_roots,
-            file_module.file_path(),
-            &file_ast,
-            self.project_config.ignore_type_checking_imports,
-            self.project_config.include_string_imports,
-        )?
-        .into_iter()
-        .filter_map(|import| {
+        let raw_imports = match &file_ast {
+            Some(ast) => get_normalized_imports_from_ast(
+                self.source_roots,
+                file_module.file_path(),
+                ast,
+                self.project_config.ignore_type_checking_imports,
+                self.project_config.include_string_imports,
+            )?,
+            None => crate::mojo::imports::get_mojo_imports(
+                self.source_roots,
+                file_module.file_path(),
+                file_module.contents(),
+            ),
+        };
+
+        let project_imports = raw_imports.into_iter().filter_map(|import| {
             let package_resolution = self
                 .package_resolver
                 .resolve_module_path(&import.module_path);
@@ -133,9 +145,9 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
         });
         dependencies.extend(project_imports);
 
-        if self.django_metadata.is_some() {
+        if let (Some(file_ast), true) = (&file_ast, self.django_metadata.is_some()) {
             dependencies.extend(
-                get_foreign_key_references(&file_ast)
+                get_foreign_key_references(file_ast)
                     .into_iter()
                     .map(Dependency::Reference),
             );
