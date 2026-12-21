@@ -1,0 +1,26 @@
+src/commands/check/check_external.rs
+  h_2de9cc37cded86 199-204,210
+src/commands/check/check_internal.rs
+  h_2de9cc37cded86 143-148,154,406-415
+src/commands/helpers/import.rs
+  h_2de9cc37cded86 57-62,123-128
+src/commands/sync.rs
+  h_2de9cc37cded86 232-236
+src/commands/test.rs
+  h_2de9cc37cded86 68
+src/filesystem.rs
+  h_2de9cc37cded86 614-616
+src/mojo/imports.rs
+  h_2de9cc37cded86 78-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9383b9461fc06d9cea4ec2045674c12e204e7ab",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
