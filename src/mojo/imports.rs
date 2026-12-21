@@ -75,7 +75,12 @@ pub fn get_mojo_imports<P: AsRef<Path>>(
     file_path: P,
     contents: &str,
 ) -> Vec<NormalizedImport> {
-    get_mojo_imports_with_aliases(source_roots, file_path, contents, &crate::filesystem::PackageAliases::new())
+    get_mojo_imports_with_aliases(
+        source_roots,
+        file_path,
+        contents,
+        &crate::filesystem::PackageAliases::new(),
+    )
 }
 
 pub fn get_mojo_imports_with_aliases<P: AsRef<Path>>(

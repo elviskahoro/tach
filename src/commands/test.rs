@@ -65,7 +65,7 @@ impl TachPytestPluginHandler {
             &file_walker,
             project_config.forbid_circular_dependencies,
             project_config.root_module,
-        &project_config.package_aliases,
+            &project_config.package_aliases,
         );
 
         let (valid_modules, invalid_modules) =

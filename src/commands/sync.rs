@@ -229,7 +229,11 @@ fn sync_dependency_constraints(
             .iter()
             .filter(|path| !glob::has_glob_syntax(path))
             .for_each(|module_path| {
-                if !validate_module_path_with_aliases(&source_roots, module_path, &project_config.package_aliases) {
+                if !validate_module_path_with_aliases(
+                    &source_roots,
+                    module_path,
+                    &project_config.package_aliases,
+                ) {
                     // Not clear what to do if enqueueing deletion fails
                     let _ = project_config.delete_module(module_path.to_string());
                 }

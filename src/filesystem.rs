@@ -611,8 +611,9 @@ mod tests {
         std::fs::write(dir.path().join("src/collector/__init__.mojo"), "").unwrap();
         std::fs::write(dir.path().join("src/collector/core.mojo"), "").unwrap();
         let roots = vec![dir.path().to_path_buf()];
-        let aliases: PackageAliases =
-            [("mojo_otel".to_string(), PathBuf::from("src"))].into_iter().collect();
+        let aliases: PackageAliases = [("mojo_otel".to_string(), PathBuf::from("src"))]
+            .into_iter()
+            .collect();
         let mod_path = file_to_module_path_with_aliases(
             &roots,
             &dir.path().join("src/collector/core.mojo"),
