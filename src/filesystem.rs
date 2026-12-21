@@ -542,6 +542,17 @@ impl FSWalker {
     }
 }
 
+pub fn validate_module_path_with_aliases(
+    source_roots: &[PathBuf],
+    module_path: &str,
+    aliases: &PackageAliases,
+) -> bool {
+    if module_to_pyfile_or_dir_path_with_aliases(source_roots, module_path, aliases).is_some() {
+        return true;
+    }
+    validate_module_path(source_roots, module_path)
+}
+
 pub fn validate_module_path(source_roots: &[PathBuf], module_path: &str) -> bool {
     module_path == ROOT_MODULE_SENTINEL_TAG
         || module_to_pyfile_or_dir_path(source_roots, module_path).is_some()
