@@ -1,0 +1,40 @@
+docs/usage/configuration.md
+  h_2de9cc37cded86 36-43
+python/tach/extension.pyi
+  h_2de9cc37cded86 151
+src/commands/check/check_external.rs
+  h_2de9cc37cded86 199,205
+src/commands/check/check_internal.rs
+  h_2de9cc37cded86 143,149,396-434
+src/commands/helpers/import.rs
+  h_2de9cc37cded86 57,118
+src/commands/report.rs
+  h_2de9cc37cded86 236
+src/commands/test.rs
+  h_2de9cc37cded86 68
+src/config/project.rs
+  h_2de9cc37cded86 3,78-84,163
+src/filesystem.rs
+  h_2de9cc37cded86 35-85,87-94,139-149,272-298,596-621
+src/modules/build.rs
+  h_2de9cc37cded86 29,32
+src/mojo/imports.rs
+  h_2de9cc37cded86 77-85,89-90
+src/processors/dependency.rs
+  h_2de9cc37cded86 70-74,121,125,198-202
+src/resolvers/module.rs
+  h_2de9cc37cded86 55,59-63,65,72-94,126-127,130-131
+src/resolvers/package.rs
+  h_2de9cc37cded86 166,174,189,230-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b90cf9b7df2d079f2b379430030a1568e633e1a8",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
