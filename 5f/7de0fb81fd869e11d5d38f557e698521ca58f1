@@ -1,0 +1,16 @@
+src/commands/check/check_internal.rs
+  h_2de9cc37cded86 364-394
+src/filesystem.rs
+  h_2de9cc37cded86 219-220,228-231,487-498
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f7de0fb81fd869e11d5d38f557e698521ca58f1",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
