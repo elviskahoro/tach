@@ -52,18 +52,46 @@ pub enum ModuleResolverError {
 pub struct ModuleResolver<'a> {
     source_roots: &'a [PathBuf],
     file_walker: &'a filesystem::FSWalker,
+    package_aliases: filesystem::PackageAliases,
 }
 
 impl<'a> ModuleResolver<'a> {
-    pub fn new(source_roots: &'a [PathBuf], file_walker: &'a filesystem::FSWalker) -> Self {
+    pub fn new(
+        source_roots: &'a [PathBuf],
+        file_walker: &'a filesystem::FSWalker,
+        package_aliases: &filesystem::PackageAliases,
+    ) -> Self {
         Self {
+            package_aliases: package_aliases.clone(),
             source_roots,
             file_walker,
         }
     }
 
     fn validate_module_path_literal(&self, path: &str) -> bool {
-        filesystem::module_to_pyfile_or_dir_path(self.source_roots, path).is_some()
+        filesystem::module_to_pyfile_or_dir_path_with_aliases(
+            self.source_roots,
+            path,
+            &self.package_aliases,
+        )
+        .is_some()
+    }
+
+    fn apply_alias_to_dotted(&self, dotted: &str) -> String {
+        for (name, target) in &self.package_aliases {
+            let target_dotted = target
+                .components()
+                .filter_map(|c| c.as_os_str().to_str())
+                .collect::<Vec<_>>()
+                .join(".");
+            if dotted == target_dotted {
+                return name.clone();
+            }
+            if let Some(rest) = dotted.strip_prefix(&format!("{target_dotted}.")) {
+                return format!("{name}.{rest}");
+            }
+        }
+        dotted.to_string()
     }
 
     pub fn resolve_module_path(&self, path: &str) -> Result<Vec<String>, ModuleResolverError> {
@@ -95,10 +123,12 @@ impl<'a> ModuleResolver<'a> {
                     .par_bridge()
                     .filter(|m| matcher.is_match(m))
                     .map(|m| {
-                        m.with_extension("")
+                        let dotted = m
+                            .with_extension("")
                             .display()
                             .to_string()
-                            .replace(std::path::MAIN_SEPARATOR, ".")
+                            .replace(std::path::MAIN_SEPARATOR, ".");
+                        self.apply_alias_to_dotted(&dotted)
                     })
             })
             .collect())

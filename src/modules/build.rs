@@ -26,9 +26,10 @@ impl<'a> ModuleTreeBuilder<'a> {
         file_walker: &'a filesystem::FSWalker,
         forbid_circular_dependencies: bool,
         root_module_treatment: RootModuleTreatment,
+        package_aliases: &filesystem::PackageAliases,
     ) -> Self {
         Self {
-            resolver: ModuleResolver::new(source_roots, file_walker),
+            resolver: ModuleResolver::new(source_roots, file_walker, package_aliases),
             forbid_circular_dependencies,
             root_module_treatment,
         }

@@ -148,6 +148,7 @@ class ProjectConfig:
     external: ExternalDependencyConfig
     exclude: list[str]
     languages: list[str]
+    package_aliases: dict[str, Path]
     source_roots: list[Path]
     exact: bool
     ignore_type_checking_imports: bool

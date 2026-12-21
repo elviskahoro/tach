@@ -67,7 +67,11 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
     type ProcessedFile = FileModule<'a>;
 
     fn process(&self, file_path: ProjectFile<'a>) -> DiagnosticResult<Self::ProcessedFile> {
-        let mod_path = filesystem::file_to_module_path(self.source_roots, file_path.as_ref())?;
+        let mod_path = filesystem::file_to_module_path_with_aliases(
+            self.source_roots,
+            file_path.as_ref(),
+            &self.project_config.package_aliases,
+        )?;
         let module = self
             .module_tree
             .find_nearest(mod_path.as_ref())
@@ -114,10 +118,11 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for InternalDependencyExtractor<'a> 
                 self.project_config.ignore_type_checking_imports,
                 self.project_config.include_string_imports,
             )?,
-            None => crate::mojo::imports::get_mojo_imports(
+            None => crate::mojo::imports::get_mojo_imports_with_aliases(
                 self.source_roots,
                 file_module.file_path(),
                 file_module.contents(),
+                &self.project_config.package_aliases,
             ),
         };
 
@@ -190,7 +195,11 @@ impl<'a> FileProcessor<'a, ProjectFile<'a>> for ExternalDependencyExtractor<'a> 
     type ProcessedFile = FileModule<'a>;
 
     fn process(&self, file_path: ProjectFile<'a>) -> DiagnosticResult<Self::ProcessedFile> {
-        let mod_path = filesystem::file_to_module_path(self.source_roots, file_path.as_ref())?;
+        let mod_path = filesystem::file_to_module_path_with_aliases(
+            self.source_roots,
+            file_path.as_ref(),
+            &self.project_config.package_aliases,
+        )?;
         let module = self
             .module_tree
             .find_nearest(mod_path.as_ref())

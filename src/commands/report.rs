@@ -233,6 +233,7 @@ pub fn create_dependency_report(
         &file_walker,
         false,                      // skip circular dependency check in report
         RootModuleTreatment::Allow, // skip root module check in report
+        &project_config.package_aliases,
     );
     let (valid_modules, _) = module_tree_builder.resolve_modules(project_config.all_modules());
 

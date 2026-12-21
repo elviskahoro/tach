@@ -163,6 +163,7 @@ pub struct PackageResolver<'a> {
     source_roots: &'a [PathBuf],
     file_walker: &'a filesystem::FSWalker,
     package_for_source_root: HashMap<PathBuf, Package>,
+    package_aliases: filesystem::PackageAliases,
 }
 
 impl<'a> PackageResolver<'a> {
@@ -170,6 +171,7 @@ impl<'a> PackageResolver<'a> {
         project_root: &'a PathBuf,
         source_roots: &'a [PathBuf],
         file_walker: &'a filesystem::FSWalker,
+        package_aliases: &filesystem::PackageAliases,
     ) -> Result<Self> {
         let package_for_source_root = source_roots
             .iter()
@@ -184,6 +186,7 @@ impl<'a> PackageResolver<'a> {
             source_roots,
             file_walker,
             package_for_source_root,
+            package_aliases: package_aliases.clone(),
         })
     }
 
@@ -224,9 +227,12 @@ impl<'a> PackageResolver<'a> {
     }
 
     pub fn resolve_module_path(&self, module_path: &str) -> PackageResolution {
-        if let Some(resolved_module) =
-            filesystem::module_to_file_path(self.source_roots, module_path, true)
-        {
+        if let Some(resolved_module) = filesystem::module_to_file_path_with_aliases(
+            self.source_roots,
+            module_path,
+            true,
+            &self.package_aliases,
+        ) {
             if self
                 .file_walker
                 .is_path_excluded(&resolved_module.file_path, false)
