@@ -216,6 +216,8 @@ pub fn module_to_pyfile_or_dir_path<P: AsRef<Path>>(
         let dir_path = source_root.join(&base_path);
         let pyinterface_path = source_root.join(format!("{base_path}.pyi"));
         let pyfile_path = source_root.join(format!("{base_path}.py"));
+        let mojo_file_path = source_root.join(format!("{base_path}.mojo"));
+        let fire_file_path = source_root.join(format!("{base_path}.🔥"));
 
         if dir_path.is_dir() {
             return Some(dir_path);
@@ -223,6 +225,10 @@ pub fn module_to_pyfile_or_dir_path<P: AsRef<Path>>(
             return Some(pyinterface_path);
         } else if pyfile_path.exists() {
             return Some(pyfile_path);
+        } else if mojo_file_path.exists() {
+            return Some(mojo_file_path);
+        } else if fire_file_path.exists() {
+            return Some(fire_file_path);
         }
     }
     None
@@ -476,6 +482,18 @@ mod tests {
         assert!(pkg.file_path.ends_with("vendored.mojopkg"));
         let init = module_to_file_path(&roots, "pkg", false).unwrap();
         assert!(init.file_path.ends_with("pkg/__init__.mojo"));
+    }
+
+    #[test]
+    fn resolves_bare_mojo_and_fire_file_modules() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::write(dir.path().join("main.mojo"), "").unwrap();
+        std::fs::write(dir.path().join("tool.🔥"), "").unwrap();
+        let roots = vec![dir.path().to_path_buf()];
+        let main = module_to_pyfile_or_dir_path(&roots, "main").unwrap();
+        assert!(main.ends_with("main.mojo"));
+        let tool = module_to_pyfile_or_dir_path(&roots, "tool").unwrap();
+        assert!(tool.ends_with("tool.🔥"));
     }
 
     use super::*;

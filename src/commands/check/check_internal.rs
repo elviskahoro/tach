@@ -362,6 +362,37 @@ mod tests {
     }
 
     #[test]
+    fn mojo_bare_file_modules_are_checked() {
+        use crate::config::{DependencyConfig, ModuleConfig};
+        let dir = tempfile::TempDir::new().unwrap();
+        write(dir.path(), "core/__init__.mojo", "");
+        write(dir.path(), "main.mojo", "from core import helper\n");
+        write(dir.path(), "rogue.mojo", "from core import helper\n");
+        let config = ProjectConfig {
+            modules: vec![
+                ModuleConfig::from_path("core"),
+                ModuleConfig::from_path_and_dependencies(
+                    "main",
+                    Some(vec![DependencyConfig::from_path("core")]),
+                ),
+                ModuleConfig::from_path("rogue"),
+            ],
+            ..Default::default()
+        };
+        let result = check(&dir.path().to_path_buf(), &config, true, false).unwrap();
+        let errors: Vec<String> = result
+            .iter()
+            .filter(|d| d.is_error())
+            .map(|d| format!("{:?}", d.details()))
+            .collect();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].contains("rogue") && errors[0].contains("core"),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
     fn languages_config_disables_mojo_checks() {
         use crate::config::{DependencyConfig, ModuleConfig};
         let dir = mojo_project();
