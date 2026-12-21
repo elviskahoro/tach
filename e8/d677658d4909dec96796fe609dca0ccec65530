@@ -1,0 +1,16 @@
+src/commands/sync.rs
+  h_2de9cc37cded86 10,232
+src/filesystem.rs
+  h_2de9cc37cded86 545-555
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e8d677658d4909dec96796fe609dca0ccec65530",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
