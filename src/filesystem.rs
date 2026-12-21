@@ -32,7 +32,66 @@ pub fn relative_to<P: AsRef<Path>, R: AsRef<Path>>(path: P, root: R) -> Result<P
     Ok(diff_path.to_owned())
 }
 
+/// Import-package alias name -> directory (relative to a source root) whose
+/// files logically belong to that package.
+pub type PackageAliases = std::collections::HashMap<String, PathBuf>;
+
+fn apply_alias_to_components(components: &mut Vec<String>, aliases: &PackageAliases) {
+    for (name, target) in aliases {
+        let target_parts: Vec<String> = target
+            .components()
+            .filter_map(|c| c.as_os_str().to_str().map(|s| s.to_string()))
+            .collect();
+        if !target_parts.is_empty()
+            && components.len() >= target_parts.len()
+            && components[..target_parts.len()] == target_parts[..]
+        {
+            let mut renamed: Vec<String> = name.split('.').map(|s| s.to_string()).collect();
+            renamed.extend_from_slice(&components[target_parts.len()..]);
+            *components = renamed;
+            return;
+        }
+    }
+}
+
+/// If `mod_path` starts with an alias name, rewrite it to the alias target
+/// directory in dotted form (e.g. `mojo_otel.collector` -> `src.collector`).
+fn alias_rewrite_mod_path(mod_path: &str, aliases: &PackageAliases) -> Option<String> {
+    for (name, target) in aliases {
+        if mod_path == name {
+            return Some(
+                target
+                    .components()
+                    .filter_map(|c| c.as_os_str().to_str())
+                    .collect::<Vec<_>>()
+                    .join("."),
+            );
+        }
+        if let Some(rest) = mod_path.strip_prefix(&format!("{name}.")) {
+            let base = target
+                .components()
+                .filter_map(|c| c.as_os_str().to_str())
+                .collect::<Vec<_>>()
+                .join(".");
+            return Some(if base.is_empty() {
+                rest.to_string()
+            } else {
+                format!("{base}.{rest}")
+            });
+        }
+    }
+    None
+}
+
 pub fn file_to_module_path(source_roots: &[PathBuf], file_path: &Path) -> Result<String> {
+    file_to_module_path_with_aliases(source_roots, file_path, &PackageAliases::new())
+}
+
+pub fn file_to_module_path_with_aliases(
+    source_roots: &[PathBuf],
+    file_path: &Path,
+    aliases: &PackageAliases,
+) -> Result<String> {
     // Find the matching source root
     let matching_root = source_roots
         .iter()
@@ -75,6 +134,17 @@ pub fn file_to_module_path(source_roots: &[PathBuf], file_path: &Path) -> Result
         if let Some(stem) = Path::new(file_name).file_stem().and_then(|s| s.to_str()) {
             components.push(stem);
         }
+    }
+
+    if !aliases.is_empty() {
+        let mut owned: Vec<String> = components.iter().map(|s| s.to_string()).collect();
+        apply_alias_to_components(&mut owned, aliases);
+        let module_path = owned.join(".");
+        return Ok(if module_path.is_empty() {
+            ".".to_string()
+        } else {
+            module_path
+        });
     }
 
     // Join the components with dots
@@ -197,6 +267,33 @@ pub fn module_to_file_path(
     check_members: bool,
 ) -> Option<ResolvedModule> {
     cached_module_to_file_path(roots, mod_path, check_members)
+}
+
+pub fn module_to_file_path_with_aliases(
+    roots: &[PathBuf],
+    mod_path: &str,
+    check_members: bool,
+    aliases: &PackageAliases,
+) -> Option<ResolvedModule> {
+    if let Some(rewritten) = alias_rewrite_mod_path(mod_path, aliases) {
+        if let Some(resolved) = cached_module_to_file_path(roots, &rewritten, check_members) {
+            return Some(resolved);
+        }
+    }
+    cached_module_to_file_path(roots, mod_path, check_members)
+}
+
+pub fn module_to_pyfile_or_dir_path_with_aliases<P: AsRef<Path>>(
+    roots: &[P],
+    mod_path: &str,
+    aliases: &PackageAliases,
+) -> Option<PathBuf> {
+    if let Some(rewritten) = alias_rewrite_mod_path(mod_path, aliases) {
+        if let Some(resolved) = module_to_pyfile_or_dir_path(roots, &rewritten) {
+            return Some(resolved);
+        }
+    }
+    module_to_pyfile_or_dir_path(roots, mod_path)
 }
 
 pub fn module_to_pyfile_or_dir_path<P: AsRef<Path>>(
@@ -445,6 +542,17 @@ impl FSWalker {
     }
 }
 
+pub fn validate_module_path_with_aliases(
+    source_roots: &[PathBuf],
+    module_path: &str,
+    aliases: &PackageAliases,
+) -> bool {
+    if module_to_pyfile_or_dir_path_with_aliases(source_roots, module_path, aliases).is_some() {
+        return true;
+    }
+    validate_module_path(source_roots, module_path)
+}
+
 pub fn validate_module_path(source_roots: &[PathBuf], module_path: &str) -> bool {
     module_path == ROOT_MODULE_SENTINEL_TAG
         || module_to_pyfile_or_dir_path(source_roots, module_path).is_some()
@@ -494,6 +602,33 @@ mod tests {
         assert!(main.ends_with("main.mojo"));
         let tool = module_to_pyfile_or_dir_path(&roots, "tool").unwrap();
         assert!(tool.ends_with("tool.🔥"));
+    }
+
+    #[test]
+    fn package_alias_maps_src_dir_to_import_package() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("src/collector")).unwrap();
+        std::fs::write(dir.path().join("src/collector/__init__.mojo"), "").unwrap();
+        std::fs::write(dir.path().join("src/collector/core.mojo"), "").unwrap();
+        let roots = vec![dir.path().to_path_buf()];
+        let aliases: PackageAliases = [("mojo_otel".to_string(), PathBuf::from("src"))]
+            .into_iter()
+            .collect();
+        let mod_path = file_to_module_path_with_aliases(
+            &roots,
+            &dir.path().join("src/collector/core.mojo"),
+            &aliases,
+        )
+        .unwrap();
+        assert_eq!(mod_path, "mojo_otel.collector.core");
+        let resolved =
+            module_to_file_path_with_aliases(&roots, "mojo_otel.collector", true, &aliases)
+                .unwrap();
+        assert!(resolved.file_path.ends_with("src/collector/__init__.mojo"));
+        let literal =
+            module_to_pyfile_or_dir_path_with_aliases(&roots, "mojo_otel.collector", &aliases)
+                .unwrap();
+        assert!(literal.ends_with("src/collector"));
     }
 
     use super::*;

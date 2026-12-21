@@ -196,12 +196,18 @@ fn check_with_modules(
     )?;
     let source_root_resolver = SourceRootResolver::new(project_root, &file_walker);
     let source_roots: Vec<PathBuf> = source_root_resolver.resolve(&project_config.source_roots)?;
-    let package_resolver = PackageResolver::try_new(project_root, &source_roots, &file_walker)?;
+    let package_resolver = PackageResolver::try_new(
+        project_root,
+        &source_roots,
+        &file_walker,
+        &project_config.package_aliases,
+    )?;
     let module_tree_builder = ModuleTreeBuilder::new(
         &source_roots,
         &file_walker,
         project_config.forbid_circular_dependencies,
         project_config.root_module,
+        &project_config.package_aliases,
     );
 
     let (valid_modules, invalid_modules) =

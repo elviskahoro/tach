@@ -7,7 +7,7 @@ use crate::config::edit::{ConfigEditor, EditError};
 use crate::config::root_module::{ROOT_MODULE_SENTINEL_TAG, RootModuleTreatment};
 use crate::config::{DependencyConfig, ProjectConfig};
 use crate::diagnostics::Diagnostic;
-use crate::filesystem::{self, validate_module_path};
+use crate::filesystem::{self, validate_module_path_with_aliases};
 use crate::resolvers::{SourceRootResolver, SourceRootResolverError, glob};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -229,7 +229,11 @@ fn sync_dependency_constraints(
             .iter()
             .filter(|path| !glob::has_glob_syntax(path))
             .for_each(|module_path| {
-                if !validate_module_path(&source_roots, module_path) {
+                if !validate_module_path_with_aliases(
+                    &source_roots,
+                    module_path,
+                    &project_config.package_aliases,
+                ) {
                     // Not clear what to do if enqueueing deletion fails
                     let _ = project_config.delete_module(module_path.to_string());
                 }

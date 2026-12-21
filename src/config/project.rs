@@ -1,5 +1,6 @@
 use pyo3::prelude::*;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::iter;
 use std::ops::Not;
 use std::path::PathBuf;
@@ -74,6 +75,13 @@ pub struct ProjectConfig {
     )]
     #[pyo3(get, set)]
     pub languages: Vec<String>,
+    /// Import-package aliases for directories whose folder name differs from
+    /// the package name imports use, e.g. `mojo_otel = "src"` maps files
+    /// under `src/` to modules `mojo_otel.*`. Targets are matched against
+    /// paths relative to a source root.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    #[pyo3(get, set)]
+    pub package_aliases: HashMap<String, PathBuf>,
     #[serde(default = "default_source_roots")]
     #[pyo3(get, set)]
     pub source_roots: Vec<PathBuf>,
@@ -152,6 +160,7 @@ impl Default for ProjectConfig {
             // special defaults
             exclude: default_excludes(),
             languages: default_languages(),
+            package_aliases: Default::default(),
             source_roots: default_source_roots(),
             ignore_type_checking_imports: true,
             // normal defaults

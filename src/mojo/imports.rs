@@ -75,9 +75,24 @@ pub fn get_mojo_imports<P: AsRef<Path>>(
     file_path: P,
     contents: &str,
 ) -> Vec<NormalizedImport> {
+    get_mojo_imports_with_aliases(
+        source_roots,
+        file_path,
+        contents,
+        &crate::filesystem::PackageAliases::new(),
+    )
+}
+
+pub fn get_mojo_imports_with_aliases<P: AsRef<Path>>(
+    source_roots: &[PathBuf],
+    file_path: P,
+    contents: &str,
+    aliases: &crate::filesystem::PackageAliases,
+) -> Vec<NormalizedImport> {
     let file_path = file_path.as_ref();
     let is_package = is_package_init(file_path);
-    let file_mod_path = filesystem::file_to_module_path(source_roots, file_path).ok();
+    let file_mod_path =
+        filesystem::file_to_module_path_with_aliases(source_roots, file_path, aliases).ok();
 
     let mut imports = vec![];
     let mut offset: usize = 0;
